@@ -1,0 +1,1 @@
+Es un proyecto personal YimmyPro para uso de carpinteros, electricistas, etc. es de uso libre y es compatible con el explorador chrome se ajusta para escritorio y celular.

@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calculadora de fracciones Yimmy</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{
+  display:flex;justify-content:center;background:#a9aaab;overflow:hidden;
+  font-family:"Helvetica Neue",Arial,sans-serif;color:#111;
+  -webkit-user-select:none;user-select:none;
+}
+.app{
+  --ts:1;--ovtop:68px;
+  position:relative;width:100%;height:100vh;height:100dvh;overflow:hidden;
+  padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  display:grid;gap:10px;
+  background:
+    repeating-linear-gradient(0deg,rgba(255,255,255,.14) 0 1px,rgba(0,0,0,.035) 1px 2px,rgba(255,255,255,0) 2px 4px),
+    linear-gradient(#dcdddd,#c3c4c5);
+}
+/* Diseño vertical */
+.app.port{
+  max-width:480px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;
+  grid-template-areas:"head" "lcd" "pads" "ops";
+}
+/* Diseño horizontal */
+.app.land{
+  max-width:1100px;grid-template-columns:minmax(210px,38%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-areas:"head pads" "lcd pads" "lcd ops";
+}
+header{grid-area:head;display:flex;align-items:center;justify-content:space-between;height:44px}
+.land header{height:36px}
+.menu{width:44px;height:44px;border:0;background:none;padding:10px 8px;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between}
+.land .menu{height:36px;padding:7px 8px}
+.menu span{display:block;height:4px;border-radius:2px;background:#222}
+.brand{font-family:Georgia,"Times New Roman",serif;font-variant:small-caps;font-size:28px;letter-spacing:.5px;color:#222}
+.land .brand{font-size:22px}
+.brand b{font-weight:800}
+
+/* Texto que se encoge para caber */
+.fitbox{display:flex;justify-content:flex-end;align-items:center;overflow:hidden;width:100%;min-width:0}
+.fitin{flex:none;white-space:nowrap}
+.tk,.wh,.sg,.fr{display:inline-flex;align-items:center;vertical-align:middle}
+.fr{flex-direction:column;font-size:.52em;line-height:1.05;margin-left:.08em}
+.bar{align-self:stretch;height:3px;margin:3px 0;background:currentColor;border-radius:2px}
+.ph{opacity:.28}
+.op{display:inline-block;vertical-align:middle;margin:0 .14em}
+.hh{height:clamp(48px,13dvh,92px)}
+
+/* Pantalla principal */
+.lcd{
+  grid-area:lcd;min-height:0;padding:6px 12px 8px;border:4px solid #4e5a60;border-radius:3px;
+  background:linear-gradient(#8fc7da,#5b9db5);box-shadow:inset 0 2px 8px rgba(0,0,0,.28);
+  display:flex;flex-direction:column;justify-content:space-between;gap:4px;overflow:hidden;
+}
+.exrow{display:flex;align-items:center;gap:8px;flex:none}
+.exbtn{flex:1;min-width:0;height:42px;border:0;background:none;padding:0;cursor:pointer;color:#1c4150;display:block}
+#ex{height:100%}
+#main{height:clamp(60px,12dvh,92px);font-weight:300;cursor:pointer}
+.errt{font-size:34px;font-weight:500;color:#5c1212}
+.subrow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;flex:none}
+.sub{flex:1;font-size:15px;line-height:1.25;color:#1c4150;text-align:right}
+.cbtn{
+  width:48px;height:48px;border-radius:50%;border:3px solid #fff;background:#6f97a5;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none;padding:0;
+}
+.cbtn svg{width:55%;height:55%}
+.stepbtn{width:40px;height:40px;visibility:hidden}
+.stepbtn.on{visibility:visible}
+
+/* Medidor (botón de regla) */
+.ruler{
+  --rs:58px;position:relative;width:var(--rs);height:var(--rs);border-radius:50%;border:3px solid #1c1c1c;
+  background:#ffd93d;flex:none;cursor:pointer;padding:0;color:#111;
+}
+.ruler::before{content:"";position:absolute;left:19%;right:19%;top:12%;height:20%;background:repeating-linear-gradient(90deg,#222 0 2px,transparent 2px 7px);border-top:2px solid #222}
+.ruler .rl{position:absolute;left:0;right:0;bottom:14%;text-align:center;font-weight:600;font-size:calc(var(--rs)*.26);font-family:Arial,sans-serif}
+.ruler .rl.s{font-size:calc(var(--rs)*.19);bottom:20%}
+.exrow .ruler,.mtop .ruler{--rs:44px}
+
+/* Teclado */
+.pads{grid-area:pads;display:grid;grid-template-columns:2fr 3fr;gap:12px;min-height:0}
+.left{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(7,minmax(0,1fr));gap:8px;min-height:0}
+.right{display:grid;grid-template-rows:minmax(0,4fr) 12px minmax(0,4fr);gap:6px;min-height:0}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,minmax(0,1fr));gap:8px;min-height:0}
+.kp.warn{outline:3px solid #d4504a;outline-offset:3px;border-radius:10px}
+.divider{align-self:center;height:8px;border-radius:4px;margin:0 -4px;background:linear-gradient(#f2f2f2,#9a9b9c);box-shadow:0 1px 2px rgba(0,0,0,.45),inset 0 1px 0 #fff}
+.ops{grid-area:ops;display:grid;grid-template-columns:repeat(5,1fr);gap:8px;height:clamp(46px,9dvh,68px)}
+.key{
+  border:0;border-radius:9px;min-height:0;color:#111;cursor:pointer;padding:0;
+  font-family:"Helvetica Neue",Arial,sans-serif;font-weight:400;line-height:1;
+  font-size:calc(clamp(18px,min(8vw,5dvh),38px)*var(--ts));
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -4px 5px rgba(0,0,0,.2),0 3px 0 rgba(0,0,0,.5),0 5px 7px rgba(0,0,0,.28);
+  transition:transform .06s,box-shadow .06s;
+}
+.land .key{font-size:calc(clamp(14px,5.6dvh,30px)*var(--ts))}
+.key:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -2px 4px rgba(0,0,0,.25),0 1px 0 rgba(0,0,0,.5)}
+.key svg{width:44%;height:auto;max-height:60%}
+.dec{background:linear-gradient(#a9bcc5,#6c808b)}
+.fra{background:linear-gradient(#d9d8cb,#a5a496)}
+.fra.wide{grid-column:span 2}
+.opk{background:linear-gradient(#c3c9dc,#8d97b6)}
+.clr{background:linear-gradient(#f3a9a3,#d4504a)}
+.eq{background:linear-gradient(#f6bf62,#ee7d2a)}
+button:focus-visible,#main:focus-visible{outline:3px solid #1b4fd8;outline-offset:2px}
+
+/* Pantallas superpuestas */
+.ov{
+  display:none;position:absolute;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));
+  top:var(--ovtop);bottom:max(10px,env(safe-area-inset-bottom));z-index:5;
+  flex-direction:column;border:4px solid #4e5a60;background:#5b5b5b;
+}
+#ovSteps{z-index:6}
+#ovMenu{z-index:7}
+.ovbody{flex:1;min-height:0;display:flex;flex-direction:column}
+.ovfoot{display:flex;align-items:center;gap:12px;padding:8px 12px;background:#5b5b5b;flex:none}
+.dbtn{
+  flex:1;height:clamp(44px,9dvh,62px);border:1px solid #8a8a8a;border-radius:7px;color:#e9e9e9;cursor:pointer;
+  font:300 22px "Helvetica Neue",Arial,sans-serif;background:linear-gradient(135deg,#3b3b3b,#6a6a6a);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18);
+}
+.dbtn:active{filter:brightness(1.25)}
+.dbtn:disabled{opacity:.45;cursor:default;filter:none}
+
+/* Colores de ecuaciones */
+.eqrow{--fade:rgba(20,52,68,.78);font-weight:300}
+.mgray{--fade:#a9a9a9}
+.eqrow .tk:not(.res),.eqrow .op:not(.eqs),.eqrow .eqs{color:var(--fade)}
+.eqrow .res{color:#000}
+
+/* Historial */
+.blue{background:linear-gradient(#8fc7da,#5b9db5 60%,#5a97ae);color:#000}
+.htop{display:flex;align-items:center;gap:8px;padding:8px 10px 8px 12px;border-bottom:2px solid #4d7487;flex:none}
+.hcol{flex:1;min-width:0}
+.hdec{font-size:15px;color:#1c4150;text-align:right;min-height:18px}
+.hbtns{display:flex;flex-direction:column;gap:6px}
+.land .hbtns{flex-direction:row}
+.hbtns .cbtn{width:40px;height:40px}
+.hbtns .ruler{--rs:40px}
+.hlist{flex:1;overflow:auto;min-height:0}
+.hrow{display:block;width:100%;border:0;border-bottom:1px solid rgba(40,80,100,.5);background:none;padding:8px 12px;cursor:pointer;color:inherit;text-align:right}
+.hrow:active{background:rgba(255,255,255,.18)}
+.hempty{padding:22px 16px;font-size:17px;line-height:1.4;color:#1c4150;text-align:right}
+
+/* Menú de precisión */
+.mbody{background:#f7f7f5;color:#111}
+.mtop{display:flex;align-items:center;gap:8px;padding:8px 10px 6px 12px;border-bottom:1px solid #444;flex:none}
+.mtop .fitbox{flex:1}
+.mscroll{flex:1;overflow:auto;min-height:0}
+.msec{padding:10px 14px 12px;border-bottom:1px solid #8a8a8a}
+.msec:last-child{border-bottom:0}
+.mlab{font-size:26px;font-weight:300;margin-bottom:4px}
+.mdec{font-size:19px;color:#555;text-align:right;min-height:22px}
+.radios{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.rad{display:flex;align-items:center;gap:8px;border:0;background:none;padding:6px 2px;cursor:pointer;font-size:21px;font-weight:300;color:#222;text-align:left;font-family:inherit;min-height:46px}
+.dot{flex:none;width:32px;height:32px;border-radius:50%;border:4px solid #aaa;display:flex;align-items:center;justify-content:center}
+.rad[aria-checked=true] .dot{border-color:#0a7d9c}
+.rad[aria-checked=true] .dot::after{content:"";width:14px;height:14px;border-radius:50%;background:#0a7d9c}
+
+/* Pasos */
+.paper{
+  font-family:"Patrick Hand","Comic Neue","Chalkboard SE","Segoe Print","Comic Sans MS",sans-serif;color:#000;
+  background-color:#ececec;
+  background-image:linear-gradient(rgba(0,0,0,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.07) 1px,transparent 1px);
+  background-size:14px 14px;
+}
+.sec{padding:6px 14px 8px;border-top:2px solid #3a464c;flex:none}
+.s-eq{border-top:0}
+.sec.grow{flex:1;min-height:0;display:flex;flex-direction:column}
+.lab{font:300 26px "Helvetica Neue",Arial,sans-serif;color:#222;margin-bottom:2px}
+#stEq,#stSol{font-weight:700}
+.sdec{font:400 17px "Helvetica Neue",Arial,sans-serif;color:#444;text-align:right;min-height:20px}
+.sscroll{flex:1;overflow:auto;min-height:0}
+.srow{border-bottom:1px solid rgba(40,60,70,.55);padding:8px 4px}
+.srow.ssep{border-bottom:3px solid #3a464c;padding:0}
+.sfr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05;margin:0 .1em}
+.sfr .bar{height:2px;margin:2px 0}
+.sn{display:inline-block;vertical-align:middle}
+.sop{display:inline-block;vertical-align:middle;font-size:1.25em;font-weight:700;margin:0 .3em}
+.note{display:inline-block;vertical-align:middle;font:400 .5em "Helvetica Neue",Arial,sans-serif;color:#444;margin-right:.9em}
+.rtxt{flex:1;font:300 16px/1.15 "Helvetica Neue",Arial,sans-serif;color:#cfcfcf}
+.ovfoot .dbtn{flex:none;width:36%}
+.ovfoot .dbtn.half{flex:1;width:auto}
+.land #ovSteps .ovbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"eq steps" "sol steps"}
+.land .s-eq{grid-area:eq}
+.land .s-steps{grid-area:steps;border-top:0;border-left:2px solid #3a464c}
+.land .s-sol{grid-area:sol}
+.land .lab{font-size:20px}
+
+@media (prefers-reduced-motion:reduce){.key{transition:none}}
+</style>
+</head>
+<body>
+<div class="app port" id="app">
+  <header>
+    <button class="menu" id="btnMenu" aria-label="Abrir historial"><span></span><span></span><span></span></button>
+    <div class="brand">Fracciones<b>YimmyPro</b></div>
+  </header>
+
+  <div class="lcd" id="lcd">
+    <div class="exrow">
+      <button class="exbtn" id="exOpen" aria-label="Abrir historial">
+        <div class="fitbox" id="ex" data-base="30" data-min="12" data-fh=".74"><div class="fitin"></div></div>
+      </button>
+      <button class="ruler" id="btnRuler"><span class="rl"></span></button>
+    </div>
+    <div class="fitbox" id="main" data-base="84" data-min="20" data-fh=".72" tabindex="0" role="button" aria-live="polite" aria-label="Resultado. Toca para cambiar entre fracción mixta e impropia"><div class="fitin">0</div></div>
+    <div class="subrow">
+      <button class="cbtn stepbtn" id="btnSteps" aria-label="Ver pasos">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><g stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M7 13h30M7 24h20M7 35h14"/><path d="M27 35l6 6 11-13"/></g></svg>
+      </button>
+      <div class="sub" id="sub"></div>
+    </div>
+  </div>
+
+  <div class="pads">
+    <div class="left" id="left"></div>
+    <div class="right">
+      <div class="kp" id="kpNum" aria-label="Numerador"></div>
+      <div class="divider" aria-hidden="true"></div>
+      <div class="kp" id="kpDen" aria-label="Denominador"></div>
+    </div>
+  </div>
+
+  <div class="ops">
+    <button class="key opk" data-a="op" data-v="+" aria-label="Más">+</button>
+    <button class="key opk" data-a="op" data-v="−" aria-label="Menos">−</button>
+    <button class="key opk" data-a="op" data-v="×" aria-label="Por">×</button>
+    <button class="key opk" data-a="op" data-v="÷" aria-label="Entre">÷</button>
+    <button class="key eq" data-a="eq" aria-label="Igual">=</button>
+  </div>
+
+  <!-- Historial -->
+  <section class="ov" id="ovHist" role="dialog" aria-label="Historial">
+    <div class="ovbody blue">
+      <div class="htop" id="hTop"></div>
+      <div class="hlist" id="hList"></div>
+    </div>
+    <div class="ovfoot">
+      <button class="dbtn half" id="hClear">Borrar historial</button>
+      <button class="dbtn half" id="hClose">Cerrar</button>
+    </div>
+  </section>
+
+  <!-- Pasos -->
+  <section class="ov" id="ovSteps" role="dialog" aria-label="Pasos de la operación">
+    <div class="ovbody paper">
+      <div class="sec s-eq"><div class="lab">Ecuación</div><div id="stEq"></div></div>
+      <div class="sec grow s-steps"><div class="lab">Pasos</div><div class="sscroll" id="stSteps"></div></div>
+      <div class="sec s-sol"><div class="lab">Solución</div><div id="stSol"></div><div class="sdec" id="stDec"></div></div>
+    </div>
+    <div class="ovfoot">
+      <button class="ruler" id="btnRound"><span class="rl"></span></button>
+      <span class="rtxt">Precisión y redondeo</span>
+      <button class="dbtn" id="sClose">Cerrar</button>
+    </div>
+  </section>
+
+  <!-- Menú: precisión, redondeo, decimales y pantalla -->
+  <section class="ov" id="ovMenu" role="dialog" aria-label="Ajustes">
+    <div class="ovbody mbody">
+      <div class="mtop"><div id="mEq" style="flex:1;min-width:0"></div><button class="ruler" id="mRuler"><span class="rl"></span></button></div>
+      <div class="mscroll" id="mScroll">
+        <div class="msec"><div class="mlab">Exacto</div><div id="mExact"></div><div class="mdec" id="mDec"></div></div>
+        <div class="msec"><div class="mlab">Precisión</div><div class="radios" id="rgR" role="radiogroup" aria-label="Precisión"></div></div>
+        <div class="msec"><div class="mlab">Redondeo</div><div class="radios" id="rgMode" role="radiogroup" aria-label="Redondeo"></div></div>
+        <div class="msec"><div class="mlab">Equivalente decimal (decimales)</div><div class="radios" id="rgDec" role="radiogroup" aria-label="Decimales"></div></div>
+        <div class="msec"><div class="mlab">Diseño de pantalla</div><div class="radios" id="rgLayout" role="radiogroup" aria-label="Diseño de pantalla"></div></div>
+        <div class="msec"><div class="mlab">Tamaño del texto</div><div class="radios" id="rgTs" role="radiogroup" aria-label="Tamaño del texto"></div></div>
+      </div>
+    </div>
+    <div class="ovfoot">
+      <button class="dbtn half" id="mShow">Mostrar solución</button>
+      <button class="dbtn half" id="mClose">Cerrar</button>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  /* ================= Fracciones exactas (BigInt) ================= */
+  const abs = x => x < 0n ? -x : x;
+  const gcd = (a, b) => { a = abs(a); b = abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const lcm = (a, b) => a / gcd(a, b) * b;
+  const mk = (n, d = 1n) => {
+    if (d === 0n) throw new Error('No se puede dividir entre cero');
+    if (d < 0n) { n = -n; d = -d; }
+    const g = gcd(n, d) || 1n;
+    return { n: n / g, d: d / g };
+  };
+  const ZERO = mk(0n);
+  const add = (a, b) => mk(a.n * b.d + b.n * a.d, a.d * b.d);
+  const sub = (a, b) => mk(a.n * b.d - b.n * a.d, a.d * b.d);
+  const mul = (a, b) => mk(a.n * b.n, a.d * b.d);
+  const div = (a, b) => mk(a.n * b.d, a.d * b.n);
+  const neg = a => mk(-a.n, a.d);
+  const apply = (a, op, b) => op === '+' ? add(a, b) : op === '−' ? sub(a, b) : op === '×' ? mul(a, b) : div(a, b);
+  const s = x => String(x);
+  const floorDiv = (a, b) => { const q = a / b; return (a % b < 0n) ? q - 1n : q; };
+
+  const parseDec = t => {
+    if (!t) return ZERO;
+    const [i, f = ''] = t.split('.');
+    return mk(BigInt((i || '0') + f), 10n ** BigInt(f.length));
+  };
+  const parts = f => { const isNeg = f.n < 0n, a = abs(f.n); return { neg: isNeg, abs: a, whole: a / f.d, num: a % f.d, den: f.d }; };
+
+  /* ================= Ajustes (se guardan en el teléfono) ================= */
+  const CKEY = 'fraccionespro:ajustes';
+  const CFG = { r: 0, mode: 'nearest', dec: 4, layout: 'auto', ts: 1 };
+  try {
+    const o = JSON.parse(localStorage.getItem(CKEY) || 'null');
+    if (o && typeof o === 'object') Object.assign(CFG, o);
+    else { const old = +localStorage.getItem('fraccionespro:redondeo'); if ([2, 4, 8, 16, 32, 64].includes(old)) CFG.r = old; }
+  } catch (_) {}
+  if (![0, 2, 4, 8, 16, 32, 64].includes(CFG.r)) CFG.r = 0;
+  if (!['down', 'nearest', 'up'].includes(CFG.mode)) CFG.mode = 'nearest';
+  if (![0, 2, 3, 4, 6].includes(CFG.dec)) CFG.dec = 4;
+  if (!['auto', 'port', 'land'].includes(CFG.layout)) CFG.layout = 'auto';
+  if (![0.85, 1, 1.2].includes(CFG.ts)) CFG.ts = 1;
+  const saveCfg = () => { try { localStorage.setItem(CKEY, JSON.stringify(CFG)); } catch (_) {} };
+  const MODE_NAME = { down: 'abajo', nearest: 'más cercano', up: 'arriba' };
+
+  /* Redondeo a la medida elegida */
+  const shown = f => {
+    if (!CFG.r) return f;
+    const r = BigInt(CFG.r);
+    let k;
+    if (CFG.mode === 'down') k = floorDiv(f.n * r, f.d);
+    else if (CFG.mode === 'up') k = -floorDiv(-f.n * r, f.d);
+    else { const p = parts(f); const m = (2n * p.abs * r + p.den) / (2n * p.den); k = p.neg ? -m : m; }
+    return mk(k, r);
+  };
+  /* Equivalente decimal */
+  const decText = (f, dp) => {
+    const p = parts(f), SC = 10n ** BigInt(dp);
+    const exact = (p.abs * SC) % p.den === 0n;
+    const scaled = (p.abs * SC * 2n + p.den) / (2n * p.den);
+    const fp = s(scaled % SC).padStart(dp, '0').replace(/0+$/, '');
+    return (exact ? '' : '≈ ') + (p.neg && scaled !== 0n ? '−' : '') + s(scaled / SC) + (fp ? '.' + fp : '');
+  };
+  const decLine = f => (!CFG.dec || f.d === 1n) ? '' : decText(f, CFG.dec);
+
+  /* ================= Fichas de la ecuación ================= */
+  const fracToken = f => {
+    const p = parts(f);
+    return { neg: p.neg, w: p.whole > 0n ? s(p.whole) : (p.num === 0n ? '0' : ''), n: p.num > 0n ? s(p.num) : '', d: p.num > 0n ? s(p.den) : '' };
+  };
+  const tokVal = t => {
+    let v = parseDec(t.w);
+    if (t.n !== '') v = add(v, mk(BigInt(t.n), BigInt(t.d)));
+    return t.neg ? neg(v) : v;
+  };
+
+  /* ================= Estado ================= */
+  const emptyCur = () => ({ whole: '', num: '', den: '', neg: false });
+  let S = { acc: null, op: null, cur: emptyCur(), toks: [], done: false, err: null, result: null, mode: 'mixed' };
+  const MAXD = 9;
+  const hasInput = c => c.whole !== '' || c.num !== '' || c.den !== '';
+  const curToken = () => ({ neg: S.cur.neg, w: S.cur.whole.replace(/\.$/, ''), n: S.cur.num, d: S.cur.den });
+  const curValue = () => {
+    const c = S.cur;
+    if (c.num !== '' || c.den !== '') {
+      if (c.num === '' && c.den !== '') throw soft('Falta el numerador (teclado de arriba)', 'num');
+      if (c.den === '') throw soft('Falta el denominador (teclado de abajo)', 'den');
+      if (BigInt(c.den) === 0n) throw soft('El denominador no puede ser cero', 'den');
+    }
+    return tokVal(curToken());
+  };
+  const resetAll = () => { hintMsg = ''; S.acc = null; S.op = null; S.cur = emptyCur(); S.toks = []; S.done = false; S.err = null; S.result = null; };
+  let hintMsg = '', warnT = 0;
+  const soft = (msg, field) => { const e = new Error(msg); e.soft = true; e.field = field; return e; };
+  const fail = e => {
+    if (e.soft) {
+      hintMsg = e.message; render();
+      const kp = $(e.field === 'num' ? 'kpNum' : 'kpDen');
+      kp.classList.add('warn'); clearTimeout(warnT);
+      warnT = setTimeout(() => kp.classList.remove('warn'), 1600);
+      return;
+    }
+    S.err = e.message || 'Error'; render();
+  };
+
+  /* ================= Dibujo ================= */
+  const $ = id => document.getElementById(id);
+  const app = $('app');
+  const esc = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  const stack = (isNeg, whole, num, den) => {
+    let h = isNeg ? '<span class="sg">−</span>' : '';
+    if (whole !== '') h += '<span class="wh">' + whole + '</span>';
+    if (num !== null) h += '<span class="fr"><span' + (num === '' ? ' class="ph"' : '') + '>' + (num === '' ? '0' : num) + '</span><span class="bar"></span><span' + (den === '' ? ' class="ph"' : '') + '>' + (den === '' ? '0' : den) + '</span></span>';
+    return h;
+  };
+  const tkStack = t => stack(t.neg, t.w !== '' ? t.w : (t.n !== '' ? '' : '0'), t.n !== '' ? t.n : null, t.d);
+  const fStack = (f, mode = 'mixed') => {
+    const p = parts(f);
+    if (mode === 'improper' && p.den !== 1n) return stack(p.neg, '', s(p.abs), s(p.den));
+    return stack(p.neg, (p.whole > 0n || p.num === 0n) ? s(p.whole) : '', p.num > 0n ? s(p.num) : null, s(p.den));
+  };
+  const eqHTML = (toks, res, exact) =>
+    toks.map(x => typeof x === 'string' ? '<span class="op">' + x + '</span>' : '<span class="tk">' + tkStack(x) + '</span>').join('') +
+    (res ? '<span class="op eqs">=</span><span class="tk res">' + fStack(exact ? res : shown(res)) + '</span>' : '');
+
+  const fb = (html, base, min, cls = '', fh = 0) =>
+    '<div class="fitbox ' + cls + '" data-base="' + base + '" data-min="' + min + '"' + (fh ? ' data-fh="' + fh + '"' : '') + '><div class="fitin">' + html + '</div></div>';
+  function fitOne(box) {
+    const inn = box.firstElementChild, fh = +box.dataset.fh || 0, min = +box.dataset.min;
+    let sz = +box.dataset.base;
+    if (fh) sz = Math.min(sz, box.clientHeight * fh);
+    sz = Math.max(min, sz * CFG.ts);
+    box.style.fontSize = sz + 'px';
+    while ((inn.offsetWidth > box.clientWidth || (fh && inn.offsetHeight > box.clientHeight + 1)) && sz > min) { sz -= 2; box.style.fontSize = sz + 'px'; }
+  }
+  const fitAll = root => root.querySelectorAll('.fitbox[data-base]').forEach(fitOne);
+  function setFit(box, html) { box.firstElementChild.innerHTML = html; fitOne(box); }
+  const vis = el => el.style.display === 'flex';
+
+  function setRulers() {
+    document.querySelectorAll('.ruler').forEach(b => {
+      const l = b.querySelector('.rl');
+      l.textContent = CFG.r ? '1/' + CFG.r + '"' : 'exacto';
+      l.classList.toggle('s', !CFG.r);
+      b.setAttribute('aria-label', 'Precisión y redondeo: ' + (CFG.r ? '1/' + CFG.r + ' de pulgada' : 'exacto'));
+    });
+  }
+
+  /* ================= Diseño vertical / horizontal ================= */
+  function applyLayout() {
+    const land = CFG.layout === 'land' || (CFG.layout === 'auto' && window.innerWidth > window.innerHeight);
+    app.classList.toggle('land', land);
+    app.classList.toggle('port', !land);
+    app.style.setProperty('--ts', CFG.ts);
+    const hd = document.querySelector('header');
+    app.style.setProperty('--ovtop', (land ? 8 : hd.offsetTop + hd.offsetHeight + 10) + 'px');
+  }
+
+  /* ================= Acciones de la calculadora ================= */
+  function digit(field, v) {
+    hintMsg = '';
+    if (S.err || S.done) resetAll();
+    const c = S.cur;
+    if (v === '.') {
+      if (field !== 'whole' || c.whole.includes('.')) return;
+      c.whole = (c.whole || '0') + '.';
+    } else {
+      if (c[field].replace('.', '').length >= MAXD) return;
+      c[field] = (c[field] === '0') ? v : c[field] + v;
+    }
+    render();
+  }
+  function back(field) { hintMsg = ''; if (S.err || S.done) return; S.cur[field] = S.cur[field].slice(0, -1); render(); }
+  function clearAll() { hintMsg = ''; resetAll(); render(); }
+  function toggleSign() { hintMsg = ''; if (S.err || S.done) return; S.cur.neg = !S.cur.neg; render(); }
+
+  function operator(o) {
+    hintMsg = '';
+    if (S.err) return;
+    try {
+      if (S.done) {
+        S.acc = S.result; S.toks = [fracToken(S.result), o]; S.done = false; S.cur = emptyCur(); S.op = o;
+      } else if (hasInput(S.cur)) {
+        const v = curValue(), tk = curToken();
+        if (S.op && S.acc !== null) { S.acc = apply(S.acc, S.op, v); S.toks.push(tk, o); }
+        else { S.acc = v; S.toks = [tk, o]; }
+        S.cur = emptyCur(); S.op = o;
+      } else if (S.acc !== null) {
+        S.op = o; S.toks[S.toks.length - 1] = o;
+      } else {
+        S.acc = ZERO; S.op = o; S.toks = [{ neg: false, w: '0', n: '', d: '' }, o];
+      }
+      render();
+    } catch (e) { fail(e); }
+  }
+  function equals() {
+    hintMsg = '';
+    if (S.err || S.done) return;
+    try {
+      let res, toks;
+      if (!S.op) {
+        if (!hasInput(S.cur)) return;
+        res = curValue(); toks = [curToken()];
+        S.result = res; S.toks = toks; S.done = true;
+        if (JSON.stringify(toks[0]) !== JSON.stringify(fracToken(res))) pushHistory(toks, res);
+      } else {
+        const hasIn = hasInput(S.cur);
+        const v = hasIn ? curValue() : S.acc;
+        const tk = hasIn ? curToken() : fracToken(S.acc);
+        res = apply(S.acc, S.op, v);
+        toks = S.toks.concat([tk]);
+        S.result = res; S.toks = toks; S.done = true;
+        pushHistory(toks, res);
+      }
+      render();
+    } catch (e) { fail(e); }
+  }
+  function loadResult(f) {
+    resetAll();
+    const t = fracToken(f);
+    S.cur = { whole: t.w, num: t.n, den: t.d, neg: t.neg };
+    render();
+  }
+
+  /* ================= Pantalla principal ================= */
+  function render() {
+    const mn = $('main'), ex = $('ex'), sub = $('sub');
+    $('btnSteps').classList.toggle('on', S.done && !S.err);
+    if (S.err) {
+      setFit(mn, '<span class="errt">Error</span>');
+      setFit(ex, eqHTML(S.toks));
+      sub.textContent = S.err + '. Toca C para empezar de nuevo.';
+      return;
+    }
+    if (S.done) {
+      const f = shown(S.result);
+      setFit(mn, fStack(f, S.mode));
+      setFit(ex, eqHTML(S.toks) + '<span class="op">=</span>');
+      const bits = [], d = decLine(f);
+      if (d) bits.push('Decimal: ' + d);
+      if (f.d !== 1n) bits.push('toca el resultado para cambiar formato');
+      sub.textContent = bits.join('  ·  ');
+      return;
+    }
+    const c = S.cur, hasFr = c.num !== '' || c.den !== '';
+    setFit(mn, stack(c.neg, c.whole !== '' ? c.whole : (hasFr ? '' : '0'), hasFr ? c.num : null, c.den));
+    setFit(ex, eqHTML(S.toks));
+    let d = '';
+    try { if (hasFr && c.num !== '' && c.den !== '') d = decLine(curValue()); } catch (_) {}
+    sub.textContent = hintMsg || (d ? 'Decimal: ' + d : '');
+  }
+
+  /* ================= Historial ================= */
+  const HKEY = 'fraccionespro:historial2';
+  let H = [], hSel = 0;
+  const loadH = () => { try { const v = JSON.parse(localStorage.getItem(HKEY) || '[]'); return Array.isArray(v) ? v.filter(h => h && Array.isArray(h.toks)) : []; } catch (_) { return H; } };
+  const saveH = () => { try { localStorage.setItem(HKEY, JSON.stringify(H)); } catch (_) {} };
+  const entryRes = h => mk(BigInt(h.n), BigInt(h.d));
+  function pushHistory(toks, res) {
+    H.unshift({ toks: JSON.parse(JSON.stringify(toks)), n: s(res.n), d: s(res.d), t: Date.now() });
+    if (H.length > 100) H.length = 100;
+    hSel = 0; saveH();
+  }
+
+  const ovH = $('ovHist'), ovS = $('ovSteps'), ovM = $('ovMenu');
+  const ICON_STEPS = '<svg viewBox="0 0 48 48" aria-hidden="true"><g stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M7 13h30M7 24h20M7 35h14"/><path d="M27 35l6 6 11-13"/></g></svg>';
+  const ICON_USE = '<svg viewBox="0 0 48 48" aria-hidden="true"><g stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M8 24h30M26 12l12 12-12 12"/></g></svg>';
+
+  function renderHist() {
+    const top = H[hSel];
+    if (top) {
+      const d = decLine(shown(entryRes(top)));
+      $('hTop').innerHTML =
+        '<div class="hcol">' + fb(eqHTML(top.toks, entryRes(top)), 64, 18, 'eqrow hh', '.7') + '<div class="hdec">' + (d ? 'Decimal: ' + esc(d) : '') + '</div></div>' +
+        '<div class="hbtns"><button class="ruler"><span class="rl"></span></button>' +
+        '<button class="cbtn" id="hSteps" aria-label="Ver pasos">' + ICON_STEPS + '</button>' +
+        '<button class="cbtn" id="hUse" aria-label="Usar este resultado">' + ICON_USE + '</button></div>';
+    } else {
+      $('hTop').innerHTML = '<div class="hcol">' + fb('0', 64, 18, 'eqrow hh', '.7') + '</div><div class="hbtns"><button class="ruler"><span class="rl"></span></button></div>';
+    }
+    const rows = H.map((h, i) => {
+      if (i === hSel) return '';
+      const d = decLine(shown(entryRes(h)));
+      return '<button class="hrow eqrow" data-i="' + i + '" aria-label="Seleccionar operación">' + fb(eqHTML(h.toks, entryRes(h)), 46, 16, 'eqrow') +
+        (d ? '<div class="hdec">' + esc(d) + '</div>' : '') + '</button>';
+    }).join('');
+    $('hList').innerHTML = H.length ? rows : '<div class="hempty">Aún no hay operaciones. Cada resultado que calcules con = se guarda aquí.</div>';
+    setRulers();
+    fitAll(ovH);
+  }
+  function openHist() { hSel = 0; ovH.style.display = 'flex'; renderHist(); $('hClose').focus(); }
+  function closeHist() { ovH.style.display = 'none'; $('btnMenu').focus(); }
+
+  $('btnMenu').onclick = openHist;
+  $('exOpen').onclick = openHist;
+  $('hClose').onclick = closeHist;
+  let wipeT = 0;
+  $('hClear').onclick = () => {
+    const b = $('hClear');
+    if (!H.length) return;
+    if (!wipeT) {
+      b.textContent = '¿Seguro? Toca otra vez';
+      wipeT = setTimeout(() => { wipeT = 0; b.textContent = 'Borrar historial'; }, 3000);
+      return;
+    }
+    clearTimeout(wipeT); wipeT = 0; b.textContent = 'Borrar historial';
+    H = []; hSel = 0; saveH(); renderHist();
+  };
+  ovH.addEventListener('click', e => {
+    const row = e.target.closest('[data-i]');
+    if (row) { hSel = +row.dataset.i; renderHist(); $('hList').scrollTop = 0; return; }
+    if (e.target.closest('#hSteps') && H[hSel]) openSteps(H[hSel].toks, entryRes(H[hSel]));
+    else if (e.target.closest('#hUse') && H[hSel]) { loadResult(shown(entryRes(H[hSel]))); closeHist(); }
+  });
+
+  /* ================= Pasos ================= */
+  let stepsToks = [], stepsEntry = null;
+  const simple = v => ({ t: s(v.n), b: v.d === 1n ? null : s(v.d) });
+  const pn = x => x < 0n ? '(' + x + ')' : s(x);
+
+  function conv(t) {
+    const v = tokVal(t), sg = t.neg ? '−' : '';
+    if (t.w.includes('.') && t.n === '') {
+      const [i, f = ''] = t.w.split('.');
+      return { term: { t: sg + s(BigInt((i || '0') + f)), b: '1' + '0'.repeat(f.length) }, changed: true, v };
+    }
+    if (t.w.includes('.')) return { term: simple(v), changed: true, v };
+    if (t.n !== '' && t.w !== '' && BigInt(t.w) > 0n) {
+      const inner = t.w + '×' + t.d + '+' + t.n;
+      return { term: { t: t.neg ? '−(' + inner + ')' : inner, b: t.d }, changed: true, v };
+    }
+    if (t.n !== '') return { term: { t: sg + t.n, b: t.d }, changed: false, v };
+    return { term: { t: sg + (t.w || '0'), b: null }, changed: false, v };
+  }
+
+  function binSteps(ta, A, op, tb, B) {
+    const L = [];
+    const push = line => { if (!L.length || JSON.stringify(L[L.length - 1]) !== JSON.stringify(line)) L.push(line); };
+    const ca = conv(ta), cb = conv(tb);
+    if (ca.changed || cb.changed) push([ca.term, { op }, cb.term]);
+    push([simple(A), { op }, simple(B)]);
+    let Rn, Rd;
+    if (op === '+' || op === '−') {
+      const eff = op === '+' ? (B.n < 0n ? '−' : '+') : (B.n < 0n ? '+' : '−');
+      const bn = abs(B.n), sB = eff === '+' ? bn : -bn;
+      if (A.d === B.d) {
+        push([{ t: '(' + A.n + ' ' + eff + ' ' + bn + ')', b: s(A.d) }]);
+        Rn = A.n + sB; Rd = A.d;
+      } else {
+        const Lc = lcm(A.d, B.d), k1 = Lc / A.d, k2 = Lc / B.d;
+        const t1 = k1 > 1n ? A.n + '×' + k1 : s(A.n), t2 = k2 > 1n ? bn + '×' + k2 : s(bn);
+        push([{ t: t1, b: s(Lc) }, { op: eff }, { t: t2, b: s(Lc) }]);
+        push([{ t: '(' + t1 + ' ' + eff + ' ' + t2 + ')', b: s(Lc) }]);
+        Rn = A.n * k1 + sB * k2; Rd = Lc;
+      }
+    } else {
+      let Bn = B.n, Bd = B.d;
+      if (op === '÷') {
+        Bn = B.n < 0n ? -B.d : B.d; Bd = abs(B.n);
+        push([simple(A), { op: '×' }, { t: s(Bn), b: s(Bd) }]);
+      }
+      push([{ t: A.n + '×' + pn(Bn), b: A.d + '×' + Bd }]);
+      Rn = A.n * Bn; Rd = A.d * Bd;
+    }
+    push([{ t: s(Rn), b: s(Rd) }]);
+    const g = gcd(Rn, Rd) || 1n;
+    if (g > 1n) push([{ t: (Rn / g) + '×' + g, b: (Rd / g) + '×' + g }]);
+    const F = mk(Rn, Rd);
+    push([{ t: s(F.n), b: s(F.d) }]);
+    if (F.d > 1n && abs(F.n) > F.d) push([{ tk: fracToken(F) }]);
+    return { L, F };
+  }
+
+  function buildSteps(toks) {
+    const lines = []; let acc = tokVal(toks[0]), tk = toks[0];
+    if (toks.length === 1) {
+      const c = conv(tk);
+      if (c.changed) lines.push([c.term]);
+      lines.push([{ t: s(acc.n), b: s(acc.d) }]);
+      if (acc.d > 1n && abs(acc.n) > acc.d) lines.push([{ tk: fracToken(acc) }]);
+    }
+    for (let i = 1; i + 1 < toks.length; i += 2) {
+      const r = binSteps(tk, acc, toks[i], toks[i + 1], tokVal(toks[i + 1]));
+      if (i > 1) lines.push({ sep: true });
+      lines.push(...r.L);
+      acc = r.F; tk = fracToken(acc);
+    }
+    const f = shown(acc);
+    if (CFG.r && (f.n !== acc.n || f.d !== acc.d)) lines.push([{ note: 'Redondeo ' + MODE_NAME[CFG.mode] + ' a 1/' + CFG.r + '"' }, { tk: fracToken(f) }]);
+    return { lines, F: f };
+  }
+
+  const stepFr = (t, b) => b === null || b === undefined
+    ? '<span class="sn">' + esc(t) + '</span>'
+    : '<span class="sfr"><span>' + esc(t) + '</span><span class="bar"></span><span>' + esc(b) + '</span></span>';
+  const stepHTML = items => items.map(it =>
+    it.op ? '<span class="sop">' + it.op + '</span>' :
+    it.note ? '<span class="note">' + esc(it.note) + '</span>' :
+    it.tk ? '<span class="tk">' + tkStack(it.tk) + '</span>' :
+    stepFr(it.t, it.b)).join('');
+
+  function renderSteps() {
+    let built;
+    try { built = buildSteps(stepsToks); } catch (e) { built = { lines: [], F: ZERO }; }
+    $('stEq').innerHTML = fb(eqHTML(stepsToks), 60, 18, 'hh', '.7');
+    $('stSteps').innerHTML = built.lines.map(l => l.sep ? '<div class="srow ssep"></div>' : '<div class="srow">' + fb(stepHTML(l), 36, 14) + '</div>').join('');
+    $('stSol').innerHTML = fb('<span class="op">=</span><span class="tk">' + fStack(built.F) + '</span>', 76, 22, 'hh', '.7');
+    const d = decLine(built.F);
+    $('stDec').textContent = d ? 'Decimal: ' + d : '';
+    setRulers();
+    fitAll(ovS);
+  }
+  function openSteps(toks, res) { stepsToks = toks; stepsEntry = { toks, res }; ovS.style.display = 'flex'; renderSteps(); $('sClose').focus(); }
+  function closeSteps() { ovS.style.display = 'none'; }
+  $('sClose').onclick = closeSteps;
+  $('btnSteps').onclick = () => { if (S.done) openSteps(S.toks, S.result); };
+
+  /* ================= Menú: precisión, redondeo, decimales, pantalla ================= */
+  const GROUPS = [
+    { id: 'rgR', key: 'r', vals: [[2, '1/2'], [4, '1/4'], [8, '1/8'], [16, '1/16'], [32, '1/32'], [64, '1/64'], [0, 'No']] },
+    { id: 'rgMode', key: 'mode', vals: [['down', 'Abajo'], ['nearest', 'Más cercano'], ['up', 'Arriba']] },
+    { id: 'rgDec', key: 'dec', vals: [[0, 'No'], [2, '2'], [3, '3'], [4, '4'], [6, '6']] },
+    { id: 'rgLayout', key: 'layout', vals: [['auto', 'Automático'], ['port', 'Vertical'], ['land', 'Horizontal']] },
+    { id: 'rgTs', key: 'ts', vals: [[0.85, 'Pequeño'], [1, 'Normal'], [1.2, 'Grande']] }
+  ];
+  function menuEntry() {
+    if (vis(ovH) && H[hSel]) return { toks: H[hSel].toks, res: entryRes(H[hSel]) };
+    if (vis(ovS) && stepsEntry) return stepsEntry;
+    if (S.done && !S.err) return { toks: S.toks, res: S.result };
+    if (H[0]) return { toks: H[0].toks, res: entryRes(H[0]) };
+    return null;
+  }
+  function renderMenu() {
+    const sc = $('mScroll').scrollTop, e = menuEntry();
+    $('mEq').innerHTML = fb(e ? eqHTML(e.toks, e.res) : '0', 52, 16, 'eqrow mgray hh', '.7');
+    $('mExact').innerHTML = e ? fb(eqHTML(e.toks, e.res, true), 40, 14, 'eqrow mgray') : '';
+    $('mDec').textContent = e ? (decLine(e.res) ? 'Decimal exacto: ' + decLine(e.res) : '') : '';
+    $('mShow').disabled = !e;
+    GROUPS.forEach(g => {
+      $(g.id).innerHTML = g.vals.map(([v, l]) =>
+        '<button class="rad" role="radio" aria-checked="' + (CFG[g.key] === v) + '" data-k="' + g.key + '" data-v="' + v + '"><span class="dot"></span><span>' + l + '</span></button>').join('');
+    });
+    setRulers();
+    fitAll(ovM);
+    $('mScroll').scrollTop = sc;
+  }
+  function openMenu() { ovM.style.display = 'flex'; renderMenu(); $('mClose').focus(); }
+  function closeMenu() { ovM.style.display = 'none'; refreshAll(); }
+  $('mClose').onclick = closeMenu;
+  $('mShow').onclick = () => {
+    const e = menuEntry(); if (!e) return;
+    ovM.style.display = 'none';
+    if (vis(ovS)) refreshAll(); else openSteps(e.toks, e.res);
+    refreshAll();
+  };
+  ovM.addEventListener('click', e => {
+    const r = e.target.closest('.rad');
+    if (r) {
+      const k = r.dataset.k;
+      CFG[k] = (k === 'mode' || k === 'layout') ? r.dataset.v : +r.dataset.v;
+      saveCfg(); refreshAll();
+    } else if (e.target.closest('#mRuler')) closeMenu();
+  });
+  app.addEventListener('click', e => {
+    if (e.target.closest('#ovMenu')) return;
+    if (e.target.closest('.ruler')) openMenu();
+  });
+
+  /* ================= Actualizar todo ================= */
+  function refreshAll() {
+    applyLayout(); render(); setRulers();
+    if (vis(ovH)) renderHist();
+    if (vis(ovS)) renderSteps();
+    if (vis(ovM)) renderMenu();
+  }
+
+  /* Pantalla principal: cambiar formato mixto / impropio */
+  const toggleFormat = () => { if (S.done) { S.mode = S.mode === 'mixed' ? 'improper' : 'mixed'; render(); } };
+  $('lcd').addEventListener('click', e => { if (!e.target.closest('button')) toggleFormat(); });
+  $('main').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleFormat(); } });
+
+  /* ================= Teclado en pantalla ================= */
+  const BS = '<svg viewBox="0 0 64 40" aria-hidden="true"><path d="M20 2h40a2 2 0 0 1 2 2v32a2 2 0 0 1-2 2H20L2 20z" fill="#111"/><path d="M30 12l16 16M46 12L30 28" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>';
+  const key = (cls, label, attrs, aria) => '<button class="key ' + cls + '" ' + attrs + (aria ? ' aria-label="' + aria + '"' : '') + '>' + label + '</button>';
+
+  let Lk = key('clr', 'C', 'data-a="clear"', 'Borrar todo') + key('opk', '+/−', 'data-a="neg"', 'Cambiar signo');
+  '1234567890'.split('').forEach(d => Lk += key('dec', d, 'data-a="d" data-f="whole" data-v="' + d + '"', 'Entero ' + d));
+  Lk += key('dec', '.', 'data-a="d" data-f="whole" data-v="."', 'Punto decimal') + key('dec', BS, 'data-a="b" data-f="whole"', 'Borrar dígito entero');
+  $('left').innerHTML = Lk;
+
+  const pad = (field, name) => {
+    let h = '';
+    '123456789'.split('').forEach(d => h += key('fra', d, 'data-a="d" data-f="' + field + '" data-v="' + d + '"', name + ' ' + d));
+    h += key('fra', '0', 'data-a="d" data-f="' + field + '" data-v="0"', name + ' 0');
+    return h + key('fra wide', BS, 'data-a="b" data-f="' + field + '"', 'Borrar dígito de ' + name.toLowerCase());
+  };
+  $('kpNum').innerHTML = pad('num', 'Numerador');
+  $('kpDen').innerHTML = pad('den', 'Denominador');
+
+  app.addEventListener('click', e => {
+    const b = e.target.closest('[data-a]');
+    if (!b) return;
+    const a = b.dataset.a;
+    if (a === 'd') digit(b.dataset.f, b.dataset.v);
+    else if (a === 'b') back(b.dataset.f);
+    else if (a === 'op') operator(b.dataset.v);
+    else if (a === 'eq') equals();
+    else if (a === 'clear') clearAll();
+    else if (a === 'neg') toggleSign();
+  });
+
+  /* Teclado físico */
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (vis(ovM)) closeMenu();
+      else if (vis(ovS)) closeSteps();
+      else if (vis(ovH)) closeHist();
+      else clearAll();
+      return;
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey || vis(ovM) || vis(ovS) || vis(ovH)) return;
+    const k = e.key;
+    if (/^[0-9.]$/.test(k)) digit('whole', k);
+    else if (k === '+') operator('+');
+    else if (k === '-') operator('−');
+    else if (k === '*') operator('×');
+    else if (k === '/') { e.preventDefault(); operator('÷'); }
+    else if (k === 'Enter' || k === '=') { e.preventDefault(); equals(); }
+    else if (k === 'Backspace') back('whole');
+  });
+
+  /* Girar el teléfono o cambiar el tamaño de la ventana */
+  let raf = 0;
+  const onResize = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(refreshAll); };
+  window.addEventListener('resize', onResize);
+  window.addEventListener('orientationchange', onResize);
+
+  H = loadH();
+  refreshAll();
+})();
+</script>
+</body>
+</html>
